@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Websaver – Platzhalter</title>
+    <meta name="description" content="Platzhalter-Seite für Domains von Leander Kretschmer." />
+    <link rel="preconnect" href="https://unpkg.com" />
+    <style>
+      :root {
+        --bg: #0a0a0c;
+        --fg: #e0e0e6;
+        --primary: #7c4dff;
+      }
+      html, body { height: 100%; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+      .floating { animation: float 4s ease-in-out infinite; }
+    </style>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script crossorigin src="https://cdn.jsdelivr.net/npm/@emotion/react@11.13.3/umd/emotion-react.umd.min.js"></script>
+    <script crossorigin src="https://cdn.jsdelivr.net/npm/@emotion/styled@11.13.0/umd/emotion-styled.umd.min.js"></script>
+    <script crossorigin src="https://unpkg.com/@mui/material@5.15.18/umd/material-ui.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { createTheme, ThemeProvider, CssBaseline, Box, Container, Typography, Stack, Link } = MaterialUI;
+      const animColor = "${ANIM_COLOR}" || "#7c4dff";
+      const animSpeed = (parseFloat("${ANIM_SPEED}") || 1);
+
+      function GCAnimation() {
+        const mountRef = React.useRef(null);
+        React.useEffect(() => {
+          const mount = mountRef.current;
+          const scene = new THREE.Scene();
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+
+          const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+          scene.add(ambient);
+          const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+          dir.position.set(5, 10, 7.5);
+          scene.add(dir);
+
+          const group = new THREE.Group();
+          scene.add(group);
+
+          const cubeGeo = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+          const cubeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(animColor), roughness: 0.35, metalness: 0.45 });
+          const cubes = [];
+          const N = 80;
+          for (let i = 0; i < N; i++) {
+            const mesh = new THREE.Mesh(cubeGeo, cubeMat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            group.add(mesh);
+            cubes.push(mesh);
+          }
+
+          function layoutCubes(t) {
+            for (let i = 0; i < N; i++) {
+              const s = i / N;
+              const a = s * Math.PI * 8 + t * 0.7 * animSpeed;
+              const r = 2.6 + 1.0 * Math.sin(t * 1.7 * animSpeed + i * 0.3);
+              const x = Math.cos(a) * r + 0.55 * Math.sin(t * 3 * animSpeed + i * 0.2);
+              const y = Math.sin(a) * r + 0.55 * Math.cos(t * 2.7 * animSpeed + i * 0.25);
+              const z = 0.9 * Math.sin(t * 2 * animSpeed + i * 0.6) + 0.5 * Math.sin(a * 0.5);
+              const rotBoost = (i % 7) * 0.0009 * animSpeed;
+              const rotBoostY = (i % 13) * 0.0007 * animSpeed;
+              const rotBoostZ = (i % 5) * 0.0008 * animSpeed;
+              const scale = 0.6 + 0.35 * Math.abs(Math.sin(t * 1.5 * animSpeed + i * 0.8));
+              cubes[i].position.set(x, y, z);
+              cubes[i].rotation.x += 0.012 * animSpeed + rotBoost;
+              cubes[i].rotation.y += 0.017 * animSpeed + rotBoostY;
+              cubes[i].rotation.z += 0.014 * animSpeed + rotBoostZ;
+              cubes[i].scale.setScalar(scale);
+            }
+          }
+
+          let running = true;
+          function resize() {
+            if (!mount) return;
+            const w = mount.clientWidth;
+            const h = Math.max(360, Math.min(560, Math.floor(w * 0.55))); // etwas höher, weniger Clipping
+            renderer.setSize(w, h);
+            camera.aspect = w / h;
+            camera.position.z = 12; // weiter weg, um Ränder zu behalten
+            camera.updateProjectionMatrix();
+          }
+
+          mount.appendChild(renderer.domElement);
+          resize();
+
+          const start = performance.now();
+          function animate(now) {
+            if (!running) return;
+            const t = (now - start) / 1000;
+            group.rotation.z = 0.45 * t * animSpeed;
+            group.rotation.x = 0.1 * Math.sin(t * 0.6 * animSpeed);
+            camera.position.x = 0.5 * Math.sin(t * 0.4 * animSpeed);
+            camera.position.y = 0.35 * Math.cos(t * 0.5 * animSpeed);
+            camera.lookAt(0, 0, 0);
+            layoutCubes(t);
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+          }
+          requestAnimationFrame(animate);
+
+          window.addEventListener('resize', resize);
+          return () => {
+            running = false;
+            window.removeEventListener('resize', resize);
+            try { mount.removeChild(renderer.domElement); } catch {}
+            renderer.dispose();
+            cubeGeo.dispose();
+            cubeMat.dispose();
+          };
+        }, []);
+
+        return (
+          <Box ref={mountRef} sx={{ width: '100%', opacity: 0.98 }} />
+        );
+      }
+
+      const theme = createTheme({
+        palette: {
+          mode: 'dark',
+          primary: { main: animColor },
+          background: { default: '#0a0a0c', paper: '#101114' },
+        },
+        typography: {
+          fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif',
+        },
+      });
+
+      function App() {
+        const email = "${CONTACT_EMAIL}";
+        return (
+          <ThemeProvider theme={theme}>
+            <CssBaseline />
+            <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+              <Container maxWidth="md" sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Stack spacing={3} sx={{ textAlign: 'center', width: '100%' }}>
+                  <GCAnimation />
+                  <Typography variant="h4" className="floating" sx={{ fontWeight: 600 }}>
+                    Hier gibt’s aktuell nichts zu sehen.
+                  </Typography>
+                  <Typography variant="body1" color="text.secondary">
+                    Diese Domain ist reserviert. Bleib gespannt – hier passiert noch was.
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Kontakt: <Link href={`mailto:${email}`} underline="hover" color="primary">{email}</Link>
+                  </Typography>
+                </Stack>
+              </Container>
+            </Box>
+          </ThemeProvider>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

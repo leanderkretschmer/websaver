@@ -1,0 +1,12 @@
+version: "3.8"
+services:
+  holdmyweb:
+    image: leanderkretschmer/holdmyweb:latest
+    container_name: holdmyweb
+    ports:
+      - "8080:80"
+    environment:
+      CONTACT_EMAIL: "kontakt@kretschmer-leander.de"
+      ANIM_COLOR: "#7c4dff"
+      ANIM_SPEED: "1"
+    restart: unless-stopped
